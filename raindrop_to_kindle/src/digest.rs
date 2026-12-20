@@ -47,17 +47,12 @@ impl Ebook {
             .iter()
             .enumerate()
             .map(|(i, c)| {
-                let paragraphs = c
-                    .text
-                    .split("\n\n")
-                    .map(str::trim)
-                    .filter(|p| !p.is_empty())
-                    .map(|p| format!("<p>{}</p>", escape(p)))
-                    .collect::<Vec<_>>()
-                    .join("\n");
+                // `c.text` is already cleaned article HTML from the scraper, so it goes in as is.
+                // Escaping or splitting it would break `<pre>` code blocks.
                 format!(
-                    "<h2 id=\"chapter-{i}\">{}</h2>\n{paragraphs}",
-                    escape(&c.title)
+                    "<h2 id=\"chapter-{i}\">{}</h2>\n{}",
+                    escape(&c.title),
+                    c.text
                 )
             })
             .collect::<Vec<_>>()
@@ -88,14 +83,14 @@ fn escape(s: &str) -> String {
         .replace('>', "&gt;")
 }
 
-pub(crate) fn build_digest_id() -> String {
+pub(crate) fn build_digest_ts() -> String {
     chrono::Utc::now()
         .format("%Y-%m-%d %H:%M:%S %Z")
         .to_string()
 }
 
-pub(crate) fn build_digest(content: &[Content], digest_id: &str) -> Ebook {
-    let digest_title = format!("{}-digest", digest_id);
+pub(crate) fn build_digest(content: &[Content], digest_ts: &str) -> Ebook {
+    let digest_title = format!("{}-digest", digest_ts);
     Ebook::new(
         digest_title.as_str(),
         format!("{}.html", digest_title).as_str(),

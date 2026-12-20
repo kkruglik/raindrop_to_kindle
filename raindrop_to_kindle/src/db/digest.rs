@@ -21,7 +21,7 @@ pub async fn save_digest(
     user_id: UserId,
     collection_id: RaindropCollectionId,
     items: &[Content],
-) -> Result<(), sqlx::Error> {
+) -> Result<DigestId, sqlx::Error> {
     let mut tx = db.begin().await?;
     let sent_at = chrono::Utc::now().naive_utc();
 
@@ -42,7 +42,6 @@ pub async fn save_digest(
     .await?;
 
     let sent_items = items.iter().map(|x| x.id.0).collect::<Vec<i64>>();
-    //TODO: add more traces here
 
     sqlx::query!(
         r#"
@@ -54,7 +53,7 @@ pub async fn save_digest(
         "#,
         &digest.id,
         collection_id.0,
-        serde_json::to_string(&sent_items).expect("always valid string")
+        serde_json::to_string(&sent_items).expect("Vec<i64> always serializes to JSON")
     )
     .execute(&mut *tx)
     .await?;
@@ -64,5 +63,5 @@ pub async fn save_digest(
     // }
     tx.commit().await?;
 
-    Ok(())
+    Ok(DigestId(digest.id))
 }

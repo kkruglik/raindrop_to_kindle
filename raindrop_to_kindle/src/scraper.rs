@@ -3,7 +3,7 @@ use std::{
     time::Duration,
 };
 
-use dom_smoothie::{Config, Readability, TextMode};
+use dom_smoothie::{ParsePolicy, Readability};
 use reqwest::{
     dns::{Addrs, Name, Resolve, Resolving},
     header::{ACCEPT, ACCEPT_LANGUAGE, HeaderMap, HeaderValue},
@@ -126,27 +126,27 @@ pub async fn scrape_url(client: &reqwest::Client, url: &str) -> Result<String, S
     }
 
     let html = resp.text().await.map_err(ScraperError::Request)?;
-    extract_article_text(&html)
+    extract_article_html(&html)
 }
 
-fn extract_article_text(html: &str) -> Result<String, ScraperError> {
-    let cfg = Config {
-        text_mode: TextMode::Formatted,
-        ..Default::default()
-    };
-    let article = Readability::new(html, None, Some(cfg))
+/// Returns the cleaned article HTML. Plain text loses the difference between code and prose,
+/// HTML keeps `<pre>`, headings and lists, so code blocks stay readable on Kindle.
+fn extract_article_html(html: &str) -> Result<String, ScraperError> {
+    // Moderate, not the default Strict: Strict drops elements whose class looks "unlikely"
+    // (e.g. `highlight--with-header` contains "header"), which removed every code block on realpython.
+    let article = Readability::new(html, None, None)
         .map_err(ScraperError::Extraction)?
-        .parse()
+        .parse_with_policy(ParsePolicy::Moderate)
         .map_err(ScraperError::Extraction)?;
-    let text = article.text_content.trim().to_string();
-    let len = text.chars().count();
+    // The length check uses the plain text: HTML tags must not count as article text.
+    let len = article.text_content.trim().chars().count();
     if len < MIN_TEXT_LEN {
         return Err(ScraperError::ContentTooShort {
             len,
             min: MIN_TEXT_LEN,
         });
     }
-    Ok(text)
+    Ok(article.content.to_string())
 }
 
 fn base_client_builder() -> reqwest::ClientBuilder {

@@ -62,7 +62,6 @@ async fn main() -> anyhow::Result<()> {
     let smtp_username = env_var("SMTP_USERNAME")?;
     let smtp_password = env_var("SMTP_PASSWORD")?;
     let smtp_server = env_var("SMTP_SERVER")?;
-    // The "from" address is validated once at startup: an invalid one stops the program here.
     let sender = smtp_username.parse::<Mailbox>()?;
 
     let creds = Credentials::new(smtp_username, smtp_password);

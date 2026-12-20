@@ -11,7 +11,7 @@ use crate::{
         },
         digest::save_digest,
     },
-    digest::{build_digest, build_digest_id},
+    digest::{build_digest, build_digest_ts},
     domain::{ContentStatus, ScrapeOutcome, ScrapeResult, User},
     mail::build_email,
     raindrop::{RaindropApiClient, RaindropCollection, RaindropCollectionId, RaindropToken},
@@ -28,7 +28,7 @@ pub async fn get_collection_urls(
     let collection_items = rd_api_client
         .fetch_collection_items(collection_id, raindrop_token)
         .await
-        .context("failed to fetch collection items from db")?;
+        .context("failed to fetch collection items from raindrop")?;
 
     tracing::debug!(
         collection_id = collection_id.0,
@@ -74,7 +74,11 @@ pub(crate) async fn run_user_pipeline(
         if let Err(e) =
             run_collection_pipeline(user, col, pool, rd_api_client, mailer, http_client).await
         {
-            tracing::error!(collection_id = col.id.0, error = %e, "collection pipeline failed");
+            tracing::error!(
+                collection_id = col.id.0,
+                error = format!("{e:#}"),
+                "collection pipeline failed"
+            );
         }
     }
     Ok(())
@@ -103,10 +107,6 @@ async fn run_collection_pipeline(
 
     // job 2: get pending items -> scrape content -> save content to db -> update status
     // fn scrape_collection(collection_id: RaindropCollectionId) -> Result<(), Error>
-    let pending_items = get_collection_items(pool, collection.id, ContentStatus::Pending)
-        .await
-        .context("failed to fetch pending collection items from db")?;
-
     match scrape_collection_url(collection.id, pool, http_client).await {
         Ok(_) => tracing::info!("scraped collection urls successfully"),
         Err(err) => tracing::error!(
@@ -114,8 +114,6 @@ async fn run_collection_pipeline(
             "failed to scrape collection urls"
         ),
     }
-
-    tracing::info!(pending_items = pending_items.len(), "pending items");
 
     // job 3: get scraped items -> check if its enough for digest -> build digest -> send to user ->
     // update collection items -> notify in telegram that digest with n items was send
@@ -130,8 +128,8 @@ async fn run_collection_pipeline(
     );
 
     if user.has_enough_for_digest(scraped_items.len()) {
-        let digest_id = build_digest_id();
-        let ebook = build_digest(&scraped_items, &digest_id);
+        let digest_timestamp = build_digest_ts();
+        let ebook = build_digest(&scraped_items, &digest_timestamp);
         let email = build_email(mailer.from.clone(), &user.kindle_email, &ebook)
             .context("failed to build digest email")?;
         mailer
@@ -141,14 +139,15 @@ async fn run_collection_pipeline(
             .context("failed to send digest email")?;
 
         match save_digest(pool, user.id, collection.id, &scraped_items).await {
-            Result::Ok(_) => tracing::info!(
+            Result::Ok(digest_id) => tracing::info!(
                 scraped_items = scraped_items.len(),
-                digest_id = digest_id,
+                digest_name = digest_timestamp,
+                digest_id = digest_id.0,
                 "digest sent and saved to db"
             ),
             Result::Err(err) => tracing::error!(
                 scraped_items = scraped_items.len(),
-                digest_id = digest_id,
+                digest_name = digest_timestamp,
                 error = %err,
                "failed to save digest to db"
             ),
@@ -213,7 +212,7 @@ pub async fn scrape_collection_url(
                 tracing::debug!(
                     content_id = item.id.0,
                     url = %item.url,
-                    text_chars = result.chars().count(),
+                    html_bytes = result.len(),
                     elapsed_ms = started.elapsed().as_millis() as u64,
                     "item scraped"
                 );

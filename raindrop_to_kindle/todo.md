@@ -26,9 +26,6 @@
   (`Ok(result.rows_affected())`) and let `jobs.rs` decide if it is an error.
   Early return without `tx.commit()` is safe: sqlx rolls back the transaction on drop.
 
-- [ ] **Clearer `expect` message** (`db/digest.rs`)
-  `.expect("always valid string")` -> `.expect("Vec<i64> always serializes to JSON")`
-
 ## Cleanup
 
 - [ ] Remove the commented `debug.eml` line in `mail.rs` and the `debug.eml` file after testing.
