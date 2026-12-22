@@ -163,7 +163,7 @@ pub async fn get_collection_items(
             created_at
         FROM content
         WHERE collection_id = ? AND status = ? AND digest_id IS NULL
-        ORDER BY created_at DESC
+        ORDER BY created_at ASC
         "#,
         collection_id.0,
         &state.as_str()
