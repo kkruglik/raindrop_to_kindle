@@ -31,19 +31,23 @@ use crate::{
     scraper::{build_http_client, build_scraper_client},
 };
 
-async fn lifespan(pool: &SqlitePool) -> anyhow::Result<()> {
+// `.env` is optional: locally it holds the settings, on the server systemd sets the variables.
+// A missing file is fine, a broken one is still an error.
+fn load_dotenv() -> anyhow::Result<()> {
+    match dotenvy::dotenv() {
+        Ok(_) => Ok(()),
+        Err(e) if e.not_found() => Ok(()),
+        Err(e) => Err(e).context("failed to parse .env file"),
+    }
+}
+
+fn init_tracing() {
     tracing_subscriber::fmt()
         .with_env_filter(
             EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
         )
         .with_span_events(tracing_subscriber::fmt::format::FmtSpan::CLOSE)
         .init();
-    dotenvy::dotenv().context("failed to load env variables")?;
-    sqlx::migrate!("./migrations")
-        .run(pool)
-        .await
-        .context("failed to run migrations")?;
-    Ok(())
 }
 
 pub(crate) struct DigestMailer {
@@ -59,9 +63,18 @@ impl DigestMailer {
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    let db_pool = SqlitePool::connect("data.db").await?;
+    // Before tracing, so `RUST_LOG` from `.env` applies to logging too.
+    load_dotenv()?;
+    init_tracing();
 
-    lifespan(&db_pool).await?;
+    // e.g. `sqlite:///var/lib/raindrop_to_kindle/data.db?mode=rwc`, `mode=rwc` creates the file
+    let db_pool = SqlitePool::connect(&env_var("DATABASE_URL")?)
+        .await
+        .context("failed to connect to database")?;
+    sqlx::migrate!("./migrations")
+        .run(&db_pool)
+        .await
+        .context("failed to run migrations")?;
 
     let smtp_username = env_var("SMTP_USERNAME")?;
     let smtp_password = env_var("SMTP_PASSWORD")?;
