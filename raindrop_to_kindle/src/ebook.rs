@@ -11,7 +11,8 @@ const STYLESHEET: &str = r"
 h1 { font-size: 1.3em; line-height: 1.2; margin: 0 0 0.3em 0; }
 h2 { font-size: 1.15em; }
 h3 { font-size: 1.05em; }
-p.meta { font-size: 0.8em; color: #555555; margin: 0 0 1.5em 0; }
+p.meta { font-size: 0.8em; font-style: italic; color: #808080; margin: 0 0 0.8em 0; }
+hr.header-end { border: 0; border-top: 1px solid #999999; margin: 0 0 1.5em 0; }
 pre { white-space: pre-wrap; font-size: 0.8em; }
 ";
 
@@ -160,6 +161,7 @@ fn chapter_xhtml(chapter: &Chapter) -> String {
 <body>
 <h1>{title}</h1>
 <p class="meta">Source: <a href="{url}">{source}</a></p>
+<hr class="header-end"/>
 {body}
 </body>
 </html>"#
