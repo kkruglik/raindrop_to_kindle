@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        UPDATE content\n        SET status = 'scraped', text = json_extract(j.value, '$[1]'), error = NULL\n        FROM json_each(?) AS j\n        WHERE content.collection_id = ?\n        AND content.id = json_extract(j.value, '$[0]')\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "2a099b04fe63373023c420c9b9eff9e9c5e23620b47f98625ff76fa20c098871"
+}

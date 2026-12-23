@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        UPDATE content\n        SET digest_id = ?\n        WHERE collection_id = ?\n          AND digest_id IS NULL\n          AND id IN (SELECT value FROM json_each(?))\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "fb81828a730a1241db716f1d259723dab442697e659f74dc6a479129fcafdbc4"
+}

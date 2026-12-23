@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        INSERT INTO digest (user_id, sent_at)\n        VALUES (?, ?)\n        RETURNING\n            id as \"id!: i32\",\n            user_id as \"user_id!: i32\",\n            sent_at as \"sent_at!: chrono::NaiveDateTime\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!: i32",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "digest",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "user_id!: i32",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "digest",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "name": "sent_at!: chrono::NaiveDateTime",
+        "ordinal": 2,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "digest",
+            "name": "sent_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      null,
+      false,
+      false
+    ]
+  },
+  "hash": "fb44e28475b06057e37f09bf9f827d13ceec9cf19a6208e43ad11b6660aa8fdc"
+}

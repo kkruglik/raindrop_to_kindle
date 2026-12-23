@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        UPDATE content\n        SET status = 'failed', error = json_extract(j.value, '$[1]')\n        FROM json_each(?) AS j\n        WHERE content.collection_id = ?\n        AND content.id = json_extract(j.value, '$[0]')\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "fab59a3f4d12ac19a94970fe12f3a81df6eeab2a8da20182871c11fdfe77c57e"
+}

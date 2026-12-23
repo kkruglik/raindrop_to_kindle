@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            INSERT INTO content (collection_id, raindrop_item_id, title, url, created_at)\n            VALUES (?, ?, ?, ?, ?)\n            ON CONFLICT (collection_id, raindrop_item_id) DO NOTHING\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "2517f8513cb3a20ab0360a0e53c27c1ae5a0a752afc12d193f494c5b20171738"
+}
