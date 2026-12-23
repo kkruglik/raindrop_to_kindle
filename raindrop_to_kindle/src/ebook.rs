@@ -148,6 +148,7 @@ fn chapter_xhtml(chapter: &Chapter) -> String {
     let title = escape_text(&chapter.title);
     let url = escape_attr(&chapter.url);
     let source = escape_text(&source_name(&chapter.url));
+    let minutes = reading_minutes(&Document::from(chapter.text.as_str()).root().text());
     let body = html_to_xhtml(&chapter.text);
 
     format!(
@@ -160,7 +161,7 @@ fn chapter_xhtml(chapter: &Chapter) -> String {
 </head>
 <body>
 <h1>{title}</h1>
-<p class="meta">Source: <a href="{url}">{source}</a></p>
+<p class="meta">Source: <a href="{url}">{source}</a> · {minutes} min read</p>
 <hr class="header-end"/>
 {body}
 </body>
@@ -174,6 +175,15 @@ fn source_name(url: &str) -> String {
         .ok()
         .and_then(|u| u.host_str().map(|h| h.trim_start_matches("www.").to_string()))
         .unwrap_or_else(|| url.to_string())
+}
+
+// Average reading speed for non-fiction is about 200 words per minute.
+// Code blocks are counted as normal text: they read slower, so the estimate is on the low side.
+const WORDS_PER_MINUTE: usize = 200;
+
+fn reading_minutes(plain_text: &str) -> usize {
+    let words = plain_text.split_whitespace().count();
+    words.div_ceil(WORDS_PER_MINUTE).max(1)
 }
 
 fn html_to_xhtml(html: &str) -> String {
@@ -275,7 +285,14 @@ fn escape_attr(s: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::html_to_xhtml;
+    use super::{html_to_xhtml, reading_minutes};
+
+    #[test]
+    fn rounds_reading_time_up() {
+        assert_eq!(reading_minutes(""), 1);
+        assert_eq!(reading_minutes(&"word ".repeat(200)), 1);
+        assert_eq!(reading_minutes(&"word ".repeat(201)), 2);
+    }
 
     #[test]
     fn converts_html_to_xhtml() {
