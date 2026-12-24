@@ -5,16 +5,25 @@ use crate::domain::Content;
 
 const COVER_JPG: &[u8] = include_bytes!("../assets/cover.jpg");
 
+// Kindle's own monospace font lacks glyphs that code blocks often contain (box drawing from
+// `tree` output, arrows), and some Kindle renderers ignore `monospace` for `pre` entirely.
+// The embedded font covers Latin, Cyrillic, box drawing and arrows. License: assets/fonts/DejaVu-LICENSE.
+const CODE_FONT_TTF: &[u8] = include_bytes!("../assets/fonts/DejaVuSansMono.ttf");
+const CODE_FONT_PATH: &str = "fonts/DejaVuSansMono.ttf";
+
 // Without styles Kindle renders `<h1>` huge: a long article title takes the whole page.
 // `pre` wraps long code lines instead of cutting them off at the screen edge.
-const STYLESHEET: &str = r"
+// The font url is relative to stylesheet.css, which sits next to the `fonts/` folder.
+const STYLESHEET: &str = r#"
+@font-face { font-family: "DejaVu Sans Mono"; src: url("fonts/DejaVuSansMono.ttf"); }
 h1 { font-size: 1.3em; line-height: 1.2; margin: 0 0 0.3em 0; }
 h2 { font-size: 1.15em; }
 h3 { font-size: 1.05em; }
 p.meta { font-size: 0.8em; font-style: italic; color: #808080; margin: 0 0 0.8em 0; }
 hr.header-end { border: 0; border-top: 1px solid #999999; margin: 0 0 1.5em 0; }
 pre { white-space: pre-wrap; font-size: 0.8em; }
-";
+pre, code { font-family: "DejaVu Sans Mono", monospace; }
+"#;
 
 // Elements that are dropped together with their content:
 // scripts and forms make no sense in a book, `svg`/`math` need XML namespaces,
@@ -121,6 +130,7 @@ impl Ebook {
         builder.metadata("author", "raindrop_to_kindle")?;
         builder.metadata("lang", "ru")?;
         builder.add_cover_image("cover.jpg", COVER_JPG, "image/jpeg")?;
+        builder.add_resource(CODE_FONT_PATH, CODE_FONT_TTF, "font/ttf")?;
         builder.stylesheet(STYLESHEET.as_bytes())?;
         builder.inline_toc();
 
