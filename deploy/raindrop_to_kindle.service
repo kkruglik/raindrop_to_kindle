@@ -1,0 +1,19 @@
+[Unit]
+Description=Raindrop to Kindle digest
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/raindrop_to_kindle
+EnvironmentFile=/etc/raindrop_to_kindle.env
+# systemd creates a throwaway unprivileged user for the service.
+DynamicUser=yes
+# Creates /var/lib/raindrop_to_kindle, writable by that user; the SQLite database lives there.
+StateDirectory=raindrop_to_kindle
+# The app shuts down gracefully on ctrl_c (SIGINT), not on systemd's default SIGTERM.
+KillSignal=SIGINT
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
