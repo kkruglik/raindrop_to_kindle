@@ -1,6 +1,8 @@
 # syntax=docker/dockerfile:1
 
-FROM rust:1-bookworm AS builder
+# Pinned to the toolchain used locally, so a new Rust release can't change a deploy by surprise.
+# The runtime stage below uses the same Debian release (bookworm) to match glibc.
+FROM rust:1.100-bookworm AS builder
 WORKDIR /app
 
 # Use the committed .sqlx query data instead of a live database at compile time.
