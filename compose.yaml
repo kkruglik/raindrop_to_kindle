@@ -1,0 +1,22 @@
+services:
+  app:
+    build: .
+    image: raindrop_to_kindle
+    restart: unless-stopped
+    # Secrets: SMTP_*, RAINDROP_TOKEN, TEST_* (see .env.example).
+    env_file: .env
+    # `environment` wins over values from `env_file`, so the database path is always this one.
+    environment:
+      DATABASE_URL: sqlite:///data/data.db?mode=rwc
+    volumes:
+      - data:/data
+    # The app shuts down gracefully on ctrl_c (SIGINT), not on Docker's default SIGTERM.
+    stop_signal: SIGINT
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  data:

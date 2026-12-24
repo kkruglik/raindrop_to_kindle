@@ -1,0 +1,8 @@
+target
+.git
+.env
+*.db
+*.db-shm
+*.db-wal
+debug.eml
+.DS_Store
